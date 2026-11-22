@@ -142,9 +142,9 @@ const handleSubmit = async (e: React.FormEvent) => {
               />
               <span>
                 J'accepte les{' '}
-                <a href="#" className="text-brand-400 hover:text-brand-300">Conditions d'utilisation</a>
+                <Link to="/conditions-utilisation" target="_blank" className="text-brand-400 hover:text-brand-300">Conditions d'utilisation</Link>
                 {' '}et la{' '}
-                <a href="#" className="text-brand-400 hover:text-brand-300">Politique de confidentialité</a>
+                <Link to="/confidentialite" target="_blank" className="text-brand-400 hover:text-brand-300">Politique de confidentialité</Link>
               </span>
             </label>
 

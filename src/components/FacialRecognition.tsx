@@ -58,7 +58,7 @@ export default function FacialRecognition() {
 
           {/* Téléphone */}
           <div className="mx-auto">
-            <div className="relative w-[290px] rounded-[46px] border border-white/10 bg-[#0c0c0a] p-2.5 shadow-2xl shadow-black/50">
+            <div className="force-dark relative w-[290px] rounded-[46px] border border-white/10 bg-[#0c0c0a] p-2.5 shadow-2xl shadow-black/50">
               <div className="absolute left-1/2 top-4 z-20 h-6 w-24 -translate-x-1/2 rounded-full bg-black" />
               <div className="overflow-hidden rounded-[38px] bg-[#161614] text-white">
                 <div className="px-5 pb-4 pt-14">

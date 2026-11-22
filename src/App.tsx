@@ -17,6 +17,8 @@ import Dashboard from './pages/Dashboard'
 import AdminDashboard from './pages/AdminDashboard'
 import ProtectedRoute from "./components/ProtectedRoute";
 import PublicGallery from './pages/PublicGallery'
+import TermsOfUse from './pages/TermsOfUse'
+import PrivacyPolicy from './pages/PrivacyPolicy'
 
 function LandingPage() {
   return (
@@ -46,6 +48,8 @@ function App() {
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
+        <Route path="/conditions-utilisation" element={<TermsOfUse />} />
+        <Route path="/confidentialite" element={<PrivacyPolicy />} />
         <Route path="/public/galerie/:public_token" element={<PublicGallery />}
 />
 

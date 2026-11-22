@@ -16,7 +16,7 @@ export default function FinalCTA() {
         <img src={CTA_BG} alt="" className="absolute inset-0 h-full w-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/75 to-black/40" />
 
-        <div className="relative px-7 py-16 text-white sm:px-12 md:py-24">
+        <div className="force-dark relative px-7 py-16 text-white sm:px-12 md:py-24">
           <h2 className="max-w-xl font-display text-[2rem] font-bold leading-[1.08] tracking-tight sm:text-5xl">
             Votre prochain événement mérite mieux qu’un dossier partagé.
           </h2>

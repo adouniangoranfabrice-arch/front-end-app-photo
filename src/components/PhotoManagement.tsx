@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback } from 'react'
+import ThemeToggle from './ThemeToggle'
 
 interface PhotoItem {
   id: string
@@ -162,6 +163,7 @@ export default function PhotoManagement({ onBack }: { onBack: () => void }) {
           </button>
           <h1 className="text-lg font-bold text-ink-50 font-body truncate">Gestion des photos</h1>
         </div>
+        <ThemeToggle />
       </header>
 
       <main className="flex-1 p-6 overflow-y-auto">

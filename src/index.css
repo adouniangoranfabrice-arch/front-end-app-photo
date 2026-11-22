@@ -178,3 +178,15 @@
       px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-brand-400;
   }
 }
+
+/* ===== Mode clair : textes colorés plus foncés pour rester lisibles sur fond blanc =====
+   (sauf dans les zones toujours sombres, marquées .force-dark : galerie publique, selfie) */
+@layer utilities {
+  .light .text-brand-300:not(.force-dark *),
+  .light .text-brand-400:not(.force-dark *) { color: #6d28d9; }
+  .light .text-emerald-400:not(.force-dark *) { color: #047857; }
+  .light .text-red-400:not(.force-dark *) { color: #b91c1c; }
+  .light .text-amber-400:not(.force-dark *) { color: #b45309; }
+  .light .text-brand-400\/80:not(.force-dark *),
+  .light .text-brand-400\/90:not(.force-dark *) { color: rgb(109 40 217 / 0.9); }
+}

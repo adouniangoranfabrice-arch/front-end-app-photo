@@ -3,8 +3,8 @@ import Logo from './Logo'
 
 const COLUMNS = [
   { title: 'Produit', links: [['Comment ça marche', '/#how-it-works'], ['Pour les photographes', '/#photographers'], ['Tarifs', '/#pricing'], ['Questions fréquentes', '/#faq']] },
-  { title: 'Votre espace', links: [['Créer un compte', '/signup'], ['Se connecter', '/login'], ['Tableau de bord', '/dashboard']] },
-  { title: 'Légal', links: [["Conditions d'utilisation", '#'], ['Confidentialité', '#'], ['Données personnelles', '#']] },
+  { title: 'Votre espace', links: [['Créer un compte', '/signup'], ['Se connecter', '/login']] },
+  { title: 'Légal', links: [["Conditions d'utilisation", '/conditions-utilisation'], ['Confidentialité', '/confidentialite'], ['Données personnelles', '/confidentialite#vos-droits']] },
 ]
 
 const SOCIALS = [

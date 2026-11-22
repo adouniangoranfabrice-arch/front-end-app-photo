@@ -450,7 +450,7 @@ export default function PublicGallery() {
 
   if (loading) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-neutral-950 px-4 text-white">
+      <main className="force-dark flex min-h-screen items-center justify-center bg-neutral-950 px-4 text-white">
         <div className="text-center">
           <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-2 border-white/20 border-t-brand-500" />
           <p className="text-sm text-neutral-400">Chargement de votre galerie...</p>
@@ -461,7 +461,7 @@ export default function PublicGallery() {
 
   if (error || !event) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-neutral-950 px-4 text-white">
+      <main className="force-dark flex min-h-screen items-center justify-center bg-neutral-950 px-4 text-white">
         <div className="w-full max-w-md rounded-2xl border border-white/10 bg-white/5 p-8 text-center">
           <div className="mb-4 text-4xl">📷</div>
           <h1 className="text-xl font-semibold">Galerie indisponible</h1>
@@ -580,7 +580,7 @@ export default function PublicGallery() {
   };
 
   return (
-    <main className="min-h-screen bg-neutral-950 text-white">
+    <main className="force-dark min-h-screen bg-neutral-950 text-white">
       {/* En-tête */}
       <header className="border-b border-white/10">
         <div className="mx-auto flex max-w-7xl 2xl:max-w-[1600px] items-center justify-between px-3 py-4 sm:px-6 sm:py-5 lg:px-8">

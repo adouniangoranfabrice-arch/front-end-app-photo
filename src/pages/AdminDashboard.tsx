@@ -6,6 +6,7 @@ import AdminReports from "../components/AdminReports";
 import AdminEvents from "../components/AdminEvents";
 import RecentActivities from '../components/RecentActivities'
 import Logo from '../components/Logo'
+import ThemeToggle from '../components/ThemeToggle'
 
 
 type View = 'overview' | 'users' | 'events' | 'photos' | 'reports' | 'settings' | 'profile'
@@ -226,6 +227,7 @@ export default function AdminDashboard() {
           </div>
 
           <div className="flex items-center gap-3">
+            <ThemeToggle />
             <button className="p-2.5 rounded-xl bg-ink-800 border border-overlay/[0.06] text-ink-400 hover:text-ink-100 transition-colors">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
                 <path d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2a2 2 0 01-.6 1.4L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />

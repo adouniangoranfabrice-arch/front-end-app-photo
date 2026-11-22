@@ -44,6 +44,28 @@ async function fileToBlob(file: File): Promise<Blob> {
   }
 }
 
+/** Navigateurs intégrés (WhatsApp, Instagram, Facebook…) qui bloquent souvent la caméra. */
+function isInAppBrowser(): boolean {
+  const ua = navigator.userAgent || "";
+  return /FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|Snapchat|TikTok|musical_ly|Twitter/i.test(ua);
+}
+
+function cameraErrorMessage(name: string): string {
+  switch (name) {
+    case "NotAllowedError":
+    case "SecurityError":
+      return "L'accès à la caméra a été refusé. Autorisez-le (icône 🔒 à gauche de l'adresse), puis réessayez, ou importez une photo.";
+    case "NotFoundError":
+    case "OverconstrainedError":
+      return "Aucune caméra détectée sur cet appareil. Importez plutôt une photo.";
+    case "NotReadableError":
+    case "AbortError":
+      return "La caméra est déjà utilisée par une autre application (Zoom, Teams, WhatsApp…). Fermez-la puis réessayez, ou importez une photo.";
+    default:
+      return "Impossible d'ouvrir la caméra. Réessayez, ou importez plutôt une photo.";
+  }
+}
+
 export default function FaceSearchModal({ publicToken, onClose, onResult }: FaceSearchModalProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -56,49 +78,90 @@ export default function FaceSearchModal({ publicToken, onClose, onResult }: Face
   const [photo, setPhoto] = useState<Blob | null>(null);
   const [previewUrl, setPreviewUrl] = useState("");
 
+  // Chaque ouverture reçoit un numéro : une réponse arrivée trop tard
+  // (fenêtre fermée, autre tentative lancée entre-temps) est ignorée.
+  const sessionRef = useRef(0);
+
   const stopCamera = useCallback(() => {
+    sessionRef.current++;
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
     setCameraReady(false);
   }, []);
 
   const startCamera = useCallback(async () => {
+    const session = ++sessionRef.current;
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+    setCameraReady(false);
     setCameraError("");
+
+    if (isInAppBrowser()) {
+      setCameraError(
+        "Le navigateur de cette application bloque la caméra. Ouvrez le lien dans Chrome ou Safari (menu ⋮ → « Ouvrir dans le navigateur »), ou importez une photo."
+      );
+      return;
+    }
+
+    if (!window.isSecureContext) {
+      setCameraError("La caméra n'est disponible que sur une adresse sécurisée (https). Importez plutôt une photo.");
+      return;
+    }
 
     if (!navigator.mediaDevices?.getUserMedia) {
       setCameraError("Votre navigateur ne permet pas d'utiliser la caméra. Importez plutôt une photo.");
       return;
     }
 
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: false,
-      });
-      streamRef.current = stream;
+    let stream: MediaStream;
 
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
-        setCameraReady(true);
+    try {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false,
+        });
+      } catch (err) {
+        // Certaines webcams refusent ces réglages : on réessaie sans contrainte
+        const name = err instanceof DOMException ? err.name : "";
+        if (name !== "OverconstrainedError" && name !== "NotReadableError" && name !== "AbortError") throw err;
+        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
       }
     } catch (err) {
+      if (session !== sessionRef.current) return;
       const name = err instanceof DOMException ? err.name : "";
-      setCameraError(
-        name === "NotAllowedError"
-          ? "L'accès à la caméra a été refusé. Autorisez-le dans votre navigateur, ou importez une photo."
-          : name === "NotFoundError"
-            ? "Aucune caméra détectée. Importez plutôt une photo."
-            : "Impossible d'ouvrir la caméra. Importez plutôt une photo."
-      );
+      console.error("Caméra indisponible :", err);
+      setCameraError(cameraErrorMessage(name));
+      return;
     }
+
+    // Fenêtre fermée ou nouvelle tentative pendant l'attente : on libère la caméra
+    if (session !== sessionRef.current) {
+      stream.getTracks().forEach((track) => track.stop());
+      return;
+    }
+
+    streamRef.current = stream;
+    const video = videoRef.current;
+    if (!video) return;
+
+    video.srcObject = stream;
+    try {
+      await video.play();
+    } catch (err) {
+      // « play() interrompu » n'est pas une vraie erreur : l'image s'affiche quand même
+      const name = err instanceof DOMException ? err.name : "";
+      if (name !== "AbortError") console.warn("Lecture vidéo :", err);
+    }
+    if (session === sessionRef.current) setCameraReady(true);
   }, []);
 
-  // Ouvrir la caméra à l'ouverture, la fermer en quittant
+  // La caméra s'ouvre quand la vue « caméra » est affichée (la balise vidéo existe alors)
   useEffect(() => {
+    if (step !== "camera") return;
     void startCamera();
     return () => stopCamera();
-  }, [startCamera, stopCamera]);
+  }, [step, startCamera, stopCamera]);
 
   // Libérer l'aperçu
   useEffect(() => {
@@ -151,8 +214,7 @@ export default function FaceSearchModal({ publicToken, onClose, onResult }: Face
     setPhoto(null);
     setPreviewUrl("");
     setError("");
-    setStep("camera");
-    void startCamera();
+    setStep("camera"); // l'effet ci-dessus rouvre la caméra
   };
 
   const search = async () => {
@@ -172,19 +234,33 @@ export default function FaceSearchModal({ publicToken, onClose, onResult }: Face
       );
       onResult(data);
     } catch (err) {
-      const detail = axios.isAxiosError(err) ? err.response?.data?.detail : null;
-      setError(
-        typeof detail === "string"
-          ? detail
-          : "La recherche a échoué. Vérifiez votre connexion et réessayez."
-      );
+      let message = "La recherche a échoué. Réessayez dans un instant.";
+
+      if (axios.isAxiosError(err)) {
+        const detail = err.response?.data?.detail;
+        const status = err.response?.status;
+
+        if (typeof detail === "string") {
+          message = detail;
+        } else if (err.code === "ECONNABORTED") {
+          message = "La recherche prend trop de temps. Réessayez dans un instant.";
+        } else if (!navigator.onLine) {
+          message = "Vous semblez hors ligne. Vérifiez votre connexion puis réessayez.";
+        } else if (!err.response || (status && status >= 500)) {
+          // Serveur qui redémarre (502/503) : la réponse arrive sans en-têtes CORS
+          message =
+            "Le service de reconnaissance est momentanément indisponible. Patientez une minute puis réessayez.";
+        }
+      }
+
+      setError(message);
       setStep("preview");
     }
   };
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/80 backdrop-blur-sm sm:items-center sm:p-4"
+      className="force-dark fixed inset-0 z-[60] flex items-end justify-center bg-black/80 backdrop-blur-sm sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="face-search-title"
@@ -251,6 +327,13 @@ export default function FaceSearchModal({ publicToken, onClose, onResult }: Face
                       <path d="M3 3l18 18M10.5 6H14l1.5 2H19a2 2 0 012 2v7M17 19H5a2 2 0 01-2-2v-7a2 2 0 012-2h1" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                     <p className="text-sm leading-6 text-neutral-300">{cameraError}</p>
+                    <button
+                      type="button"
+                      onClick={() => void startCamera()}
+                      className="rounded-full border border-white/15 px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/10"
+                    >
+                      Réessayer la caméra
+                    </button>
                   </div>
                 )}
               </>

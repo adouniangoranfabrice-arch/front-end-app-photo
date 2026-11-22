@@ -68,7 +68,7 @@ export default function Hero() {
           />
 
           {/* Carte d'interface : le résultat d'un selfie */}
-          <div className="absolute -left-2 top-10 w-60 rounded-2xl border border-white/10 bg-[#141412]/90 p-3.5 text-white shadow-2xl backdrop-blur-xl sm:-left-8">
+          <div className="force-dark absolute -left-2 top-10 w-60 rounded-2xl border border-white/10 bg-[#141412]/90 p-3.5 text-white shadow-2xl backdrop-blur-xl sm:-left-8">
             <div className="flex items-center gap-3">
               <img src={SELFIE} alt="" className="h-11 w-11 rounded-full object-cover ring-2 ring-brand-400" />
               <div className="min-w-0">
