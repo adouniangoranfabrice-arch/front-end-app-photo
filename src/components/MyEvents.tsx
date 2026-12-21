@@ -46,6 +46,9 @@ interface UploadProgress {
   total: number;
 }
 
+/** Taille maximale d'une photo (identique à la limite du serveur) */
+const MAX_PHOTO_SIZE = 20 * 1024 * 1024;
+
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} o`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} Ko`;
@@ -161,29 +164,31 @@ async function handleUpload(eventId: string, files: FileList | null) {
     return;
   }
 
+  // Une photo trop lourde ferait échouer tout le lot côté serveur :
+  // on l'écarte avant l'envoi et on prévient le photographe.
+  const tooBig = Array.from(files).filter((f) => f.size > MAX_PHOTO_SIZE);
+  const accepted = Array.from(files).filter((f) => f.size <= MAX_PHOTO_SIZE);
+  const skippedNote = tooBig.length
+    ? ` ${tooBig.length} photo${tooBig.length > 1 ? "s" : ""} ignorée${tooBig.length > 1 ? "s" : ""} car plus lourde${tooBig.length > 1 ? "s" : ""} que 20 Mo : ${tooBig
+        .slice(0, 3)
+        .map((f) => `${f.name} (${formatBytes(f.size)})`)
+        .join(", ")}${tooBig.length > 3 ? "…" : ""}.`
+    : "";
+
+  if (accepted.length === 0) {
+    setUploadMessages((previous) => ({
+      ...previous,
+      [eventId]: `Aucune photo envoyée.${skippedNote}`,
+    }));
+    return;
+  }
+
   const formData = new FormData();
-
-
-//   console.log("Nombre de fichiers :", files.length);
-// console.log("FormData :", [...formData.entries()].map(([key, value]) => ({
-//   key,
-//   value: value instanceof File ? value.name : value,
-// })));
-
-  Array.from(files).forEach((file) => {
+  accepted.forEach((file) => {
     formData.append("files", file);
   });
 
-  // Vérifier que les fichiers sont présents
-  for (const [key, value] of formData.entries()) {
-    console.log(
-      "FormData :",
-      key,
-      value instanceof File ? value.name : value
-    );
-  }
-
-  const totalSize = Array.from(files).reduce((sum, f) => sum + f.size, 0);
+  const totalSize = accepted.reduce((sum, f) => sum + f.size, 0);
 
   try {
     setUploadMessages((previous) => {
@@ -196,7 +201,7 @@ async function handleUpload(eventId: string, files: FileList | null) {
       [eventId]: {
         percent: 0,
         phase: "upload",
-        fileCount: files.length,
+        fileCount: accepted.length,
         loaded: 0,
         total: totalSize,
       },
@@ -221,7 +226,7 @@ async function handleUpload(eventId: string, files: FileList | null) {
               percent,
               // Une fois tout envoyé, le serveur traite encore les photos
               phase: percent >= 100 ? "processing" : "upload",
-              fileCount: files.length,
+              fileCount: accepted.length,
               loaded,
               total,
             },
@@ -234,7 +239,7 @@ async function handleUpload(eventId: string, files: FileList | null) {
 
     setUploadMessages((previous) => ({
       ...previous,
-      [eventId]: `${response.data.length} photo(s) ajoutée(s) avec succès.`,
+      [eventId]: `${response.data.length} photo(s) ajoutée(s) avec succès.${skippedNote}`,
     }));
   } catch (err: unknown) {
     if (axios.isAxiosError(err)) {
@@ -626,7 +631,7 @@ async function handleUpload(eventId: string, files: FileList | null) {
                         <span className="text-sm font-medium text-ink-200">
                           Glissez vos photos ou <span className="text-brand-400">parcourez</span>
                         </span>
-                        <span className="mt-1 text-xs text-ink-500">JPG, PNG, WEBP · jusqu'à 500 à la fois</span>
+                        <span className="mt-1 text-xs text-ink-500">JPG, PNG, WEBP · 20 Mo max par photo · jusqu'à 500 à la fois</span>
                       </>
                     )}
                   </label>

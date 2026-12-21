@@ -47,7 +47,7 @@ const EVENT_TYPES = [
 ]
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp']
-const MAX_FILE_SIZE = 10 * 1024 * 1024
+const MAX_FILE_SIZE = 20 * 1024 * 1024 // 20 Mo
 
 const API_BASE = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api')
   .replace(/\/+$/, '')
@@ -110,7 +110,7 @@ export default function CreateEventModal({ onClose, onCreated }: CreateEventModa
       return
     }
     if (file.size > MAX_FILE_SIZE) {
-      setError("L'image ne doit pas dépasser 10 MB.")
+      setError("L'image ne doit pas dépasser 20 Mo.")
       return
     }
     setError('')
